@@ -37,46 +37,38 @@ function findConfigDir(): string | null {
 }
 
 /**
- * Create a minimal OpenClaw config so the gateway starts with a
+ * Create a minimal OpenClaw state dir so the gateway starts with a
  * working dashboard. Users can reconfigure through the UI afterward.
+ *
+ * Port and bind are passed as CLI flags, not baked into config —
+ * config file values would be overridden anyway.
  */
-function createMinimalConfig(): string {
-  const configDir = path.join(WORKSPACE_ROOT, '.openclaw');
-  fs.mkdirSync(configDir, { recursive: true });
-
-  const config = {
-    gateway: {
-      host: '0.0.0.0',
-      port: PORT,
-      auth: { enabled: false },
-    },
-    providers: {},
-    channels: {},
-    skills: {},
-  };
-
-  const configPath = path.join(configDir, 'openclaw.json');
-  fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
-  console.log(`Created minimal OpenClaw config at ${configPath}`);
-  return configDir;
+function ensureStateDir(): string {
+  const stateDir = path.join(WORKSPACE_ROOT, '.openclaw');
+  fs.mkdirSync(stateDir, { recursive: true });
+  return stateDir;
 }
 
 function main(): void {
   const existingConfig = findConfigDir();
-  const configDir = existingConfig ?? createMinimalConfig();
-  console.log(`Using OpenClaw config from ${configDir}`);
+  const stateDir = existingConfig ?? ensureStateDir();
+  console.log(`Using OpenClaw state dir: ${stateDir}`);
 
   // Resolve the openclaw binary from node_modules
   const openclawBin = path.join(import.meta.dirname, 'node_modules', '.bin', 'openclaw');
 
+  // `gateway run` starts the gateway in the foreground.
+  // --bind lan  → bind to 0.0.0.0 (not loopback) so tunnel/proxy can reach it
+  // --auth none → no auth required (sandbox-internal network)
+  // --allow-unconfigured → start even without gateway.mode=local in config
   const child: ChildProcess = spawn(
     openclawBin,
-    ['gateway', '--port', String(PORT), '--host', '0.0.0.0'],
+    ['gateway', 'run', '--port', String(PORT), '--bind', 'lan', '--auth', 'none', '--allow-unconfigured'],
     {
       cwd: WORKSPACE_ROOT,
       env: {
         ...process.env,
-        OPENCLAW_CONFIG_DIR: configDir,
+        OPENCLAW_STATE_DIR: stateDir,
       },
       stdio: ['ignore', 'inherit', 'inherit'],
     },
