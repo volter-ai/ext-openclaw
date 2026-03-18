@@ -10,6 +10,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -59,11 +60,13 @@ function main(): void {
 
   // `gateway run` starts the gateway in the foreground.
   // --bind lan  → bind to 0.0.0.0 (not loopback) so tunnel/proxy can reach it
-  // --auth none → no auth required (sandbox-internal network)
+  // --auth token + --token → OpenClaw refuses --bind lan with --auth none (safety check),
+  //   so we generate a random token. The dashboard handles token auth via sessionStorage.
   // --allow-unconfigured → start even without gateway.mode=local in config
+  const gatewayToken = crypto.randomBytes(16).toString('hex');
   const child: ChildProcess = spawn(
     openclawBin,
-    ['gateway', 'run', '--port', String(PORT), '--bind', 'lan', '--auth', 'none', '--allow-unconfigured'],
+    ['gateway', 'run', '--port', String(PORT), '--bind', 'lan', '--auth', 'token', '--token', gatewayToken, '--allow-unconfigured'],
     {
       cwd: WORKSPACE_ROOT,
       env: {
@@ -73,6 +76,7 @@ function main(): void {
       stdio: ['ignore', 'inherit', 'inherit'],
     },
   );
+  console.log(`OpenClaw gateway token: ${gatewayToken}`);
 
   child.on('error', (err) => {
     console.error('Failed to start OpenClaw gateway:', err);
