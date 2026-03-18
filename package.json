@@ -1,0 +1,8 @@
+{
+  "name": "@volter/ext-openclaw",
+  "version": "0.1.0",
+  "description": "OpenClaw AI agent gateway extension for Volter sandboxes",
+  "dependencies": {
+    "openclaw": "^2026.3"
+  }
+}

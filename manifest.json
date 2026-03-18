@@ -1,0 +1,38 @@
+{
+  "volpiExtension": 1,
+  "id": "openclaw",
+  "name": "OpenClaw",
+  "version": "0.1.0",
+  "icon": { "type": "fluent", "name": "lobster" },
+  "category": "tool",
+  "description": "Run OpenClaw AI agent gateway inside your Volter sandbox",
+  "frontend": {
+    "dock": {
+      "defaultPanel": "OpenClawDashboard",
+      "order": 12
+    },
+    "panels": [
+      {
+        "id": "OpenClawDashboard",
+        "component": "extensionBrowser",
+        "type": "main",
+        "singleton": true,
+        "params": {
+          "baseUrl": { "from": "service-port", "port": "gateway" },
+          "path": { "from": "static", "value": "/" }
+        }
+      }
+    ]
+  },
+  "service": {
+    "entrypoint": { "script": "start.ts" },
+    "ports": { "gateway": { "default": 24350 } },
+    "env": {
+      "OPENCLAW_PORT": { "from": "port", "name": "gateway" }
+    },
+    "health": { "port": "gateway", "path": "/" },
+    "restart": { "maxRestarts": 3 },
+    "autoStart": true,
+    "logs": { "dir": "logs" }
+  }
+}
