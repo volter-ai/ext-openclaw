@@ -3,7 +3,7 @@
   "id": "openclaw",
   "name": "OpenClaw",
   "version": "0.1.0",
-  "icon": { "type": "fluent", "name": "lobster" },
+  "icon": { "type": "favicon", "domain": "openclaw.ai" },
   "category": "tool",
   "description": "Run OpenClaw AI agent gateway inside your Volter sandbox",
   "frontend": {
